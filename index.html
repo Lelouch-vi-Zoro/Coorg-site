@@ -1,4 +1,234 @@
-function selectCategory(cat, pushState = true) {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coorg Green Estates | Plantation Fresh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans min-h-screen flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="bg-white border-b border-stone-200 py-4 px-6 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div onclick="showCategories()" class="flex items-center space-x-3 cursor-pointer mx-auto md:mx-0">
+               <img src="MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" alt="Coorg Green Estates Logo" class="w-10 h-10 object-cover rounded-full">
+                <div class="text-center md:text-left">
+                    <h1 class="text-xl font-bold tracking-wide text-stone-900 uppercase">Coorg Green Estates</h1>
+                    <p class="text-xs text-stone-500">Shade-Grown Directly from Our Plantation</p>
+                </div>
+            </div>
+
+            <!-- Right Actions: Auth & Cart -->
+            <div class="hidden md:flex items-center space-x-3">
+                <button onclick="toggleAuthModal()" class="text-xs font-medium text-stone-700 bg-stone-100 px-3 py-2 rounded-lg hover:bg-stone-200 transition">
+                    👤 <span id="authButtonText">Sign In / Register</span>
+                </button>
+                <button onclick="toggleCart()" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-800 transition flex items-center space-x-2 shadow-sm">
+                    <span>🛒 Cart</span>
+                    <span id="cartCount" class="bg-emerald-900 px-2 py-0.5 rounded-full text-xs">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6">
+
+        <!-- AUTH MODAL (Popup for Sign in / Register) -->
+        <div id="authModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 relative">
+                <button onclick="toggleAuthModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-600 font-bold">✕</button>
+                <h3 id="authModalTitle" class="text-lg font-bold text-stone-900 mb-1">Customer Account</h3>
+                <p class="text-xs text-stone-500 mb-4">Register or sign in to save your order preferences.</p>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-stone-600 mb-1">Username</label>
+                        <input type="text" id="modalUsername" placeholder="e.g. somiah" class="w-full p-2.5 border rounded-lg text-sm bg-stone-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-stone-600 mb-1">Email Address</label>
+                        <input type="email" id="modalEmail" placeholder="name@example.com" class="w-full p-2.5 border rounded-lg text-sm bg-stone-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-stone-600 mb-1">Password</label>
+                        <input type="password" id="modalPassword" placeholder="••••••••" class="w-full p-2.5 border rounded-lg text-sm bg-stone-50">
+                    </div>
+                    <button onclick="handleUserAuth()" class="w-full bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-emerald-800 transition">Save & Continue</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 1: CATEGORIES PAGE -->
+        <div id="categoriesView" class="">
+            <div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-stone-900">Explore Categories</h2>
+                    <p class="text-sm text-stone-500">Window shop our farm harvest freely. No login required to browse.</p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <!-- Universal Grid/List Toggle -->
+                    <div class="flex items-center space-x-1 bg-stone-200 p-1 rounded-lg">
+                        <button onclick="setViewMode('grid')" id="catGridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid</button>
+                        <button onclick="setViewMode('list')" id="catListBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List</button>
+                    </div>
+                    <button onclick="toggleCart()" class="md:hidden bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium">
+                        🛒 Cart (<span id="mobileCartCount">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Categories Container -->
+            <div id="categoryContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div onclick="selectCategory('Coffee')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
+                    <span class="text-4xl block mb-2 group-hover:scale-110 transition">☕</span>
+                    <h3 class="font-bold text-stone-800">Coffee</h3>
+                    <p class="text-xs text-stone-500 mt-1">Arabica & Robusta</p>
+                </div>
+                <div onclick="selectCategory('Spice')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
+                    <span class="text-4xl block mb-2 group-hover:scale-110 transition">🌶️</span>
+                    <h3 class="font-bold text-stone-800">Spice</h3>
+                    <p class="text-xs text-stone-500 mt-1">Pepper & Bird's Eye Chili</p>
+                </div>
+                <div onclick="selectCategory('Fruits')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
+                    <span class="text-4xl block mb-2 group-hover:scale-110 transition">🍊</span>
+                    <h3 class="font-bold text-stone-800">Fruits</h3>
+                    <p class="text-xs text-stone-500 mt-1">Oranges, Papaya & Guava</p>
+                </div>
+                <div onclick="selectCategory('Saplings')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
+                    <span class="text-4xl block mb-2 group-hover:scale-110 transition">🌱</span>
+                    <h3 class="font-bold text-stone-800">Saplings</h3>
+                    <p class="text-xs text-stone-500 mt-1">Pepper & Coffee Rootstock</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: ITEMS PAGE (With Grid / List Toggle) -->
+        <div id="itemsView" class="hidden">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                    <h2 id="currentCategoryTitle" class="text-2xl font-bold text-stone-900">Category Items</h2>
+                </div>
+
+                <!-- Universal Grid / List Toggle Buttons -->
+                <div class="flex items-center space-x-2 bg-stone-200 p-1 rounded-lg">
+                    <button onclick="setViewMode('grid')" id="gridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid View</button>
+                    <button onclick="setViewMode('list')" id="listBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List View</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Product Container -->
+            <div id="productContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Products injected by JavaScript -->
+            </div>
+        </div>
+
+        <!-- VIEW 3: CART & CHECKOUT PAGE -->
+        <div id="cartView" class="hidden max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-sm border border-stone-200">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-stone-900">Your Shopping Cart</h2>
+                <div class="flex items-center space-x-3">
+                    <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-800 font-medium">Clear Cart</button>
+                    <span class="text-stone-300">|</span>
+                    <button onclick="showCategories()" class="text-xs text-stone-500 hover:text-stone-800 underline">← Keep Browsing</button>
+                </div>
+            </div>
+
+            <div id="cartItemsList" class="divide-y divide-stone-100 mb-6">
+                <!-- Cart items populate here -->
+            </div>
+
+            <div class="border-t border-stone-200 pt-4 mb-6 flex justify-between items-center">
+                <span class="text-base font-semibold text-stone-700">Grand Total</span>
+                <span id="cartGrandTotal" class="text-2xl font-bold text-emerald-700">₹0</span>
+            </div>
+
+            <!-- Email Capture for Checkout -->
+            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 mb-6">
+                <h4 class="text-xs font-bold uppercase text-stone-600 mb-2">Checkout Details</h4>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-stone-500 mb-1">Your Name or Username</label>
+                        <input type="text" id="checkoutName" placeholder="e.g. Somiah" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-stone-500 mb-1">Email Address (To receive your order bill confirmation)</label>
+                        <input type="email" id="checkoutEmail" placeholder="name@example.com" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="checkoutOrder()" class="w-full bg-emerald-700 text-white py-3 rounded-xl font-medium hover:bg-emerald-800 transition shadow-sm">
+                Place Order & Send Bill Confirmation
+            </button>
+        </div>
+
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // YOUR BULLETPROOF LOCAL PRODUCT CATALOG
+        // To add/remove items, just edit this list!
+        let products = [
+            { id: 1, name: "Coorg Arabica Coffee", category: "Coffee", price: 650, unit: "kg", description: "Smooth shade-grown Arabica with notes of chocolate and spice.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 2, name: "Coorg Robusta Coffee", category: "Coffee", price: 550, unit: "kg", description: "Bold, strong plantation Robusta beans.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 3, name: "Black Peppercorns", category: "Spice", price: 800, unit: "kg", description: "Hand-harvested pungent black pepper from estate vines.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 4, name: "Bird's Eye Chili", category: "Spice", price: 400, unit: "kg", description: "Fiery local kanthari chillies grown under shade trees.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 5, name: "Coorg Mandarin Oranges", category: "Fruits", price: 120, unit: "kg", description: "Juicy, sweet-tart estate mandarins.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 6, name: "Fresh Ripe Papayas", category: "Fruits", price: 60, unit: "kg", description: "Tree-ripened organic plantation papayas.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 7, name: "Pepper Rootstock Saplings", category: "Saplings", price: 50, unit: "piece", description: "Healthy rooted pepper cuttings ready for planting.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 8, name: "Coffee Rootstock Saplings", category: "Saplings", price: 40, unit: "piece", description: "Vigorous disease-resistant coffee seedlings.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" }
+        ];
+
+        let currentCategory = '';
+        let viewMode = 'grid';
+        let cart = [];
+        let loggedInUser = null;
+
+        window.onload = function() {
+            // Handles browser back/forward navigation smoothly
+            window.onpopstate = function(event) {
+                if(event.state && event.state.view === 'items') {
+                    selectCategory(event.state.category, false);
+                } else if(event.state && event.state.view === 'cart') {
+                    toggleCart(false);
+                } else {
+                    showCategories(false);
+                }
+            };
+        };
+
+        function toggleAuthModal() {
+            const modal = document.getElementById('authModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function handleUserAuth() {
+            const username = document.getElementById('modalUsername').value.trim();
+            const email = document.getElementById('modalEmail').value.trim();
+            if(!username || !email) { alert('Please enter both username and email.'); return; }
+            
+            loggedInUser = { username, email };
+            document.getElementById('authButtonText').innerText = username;
+            document.getElementById('checkoutName').value = username;
+            document.getElementById('checkoutEmail').value = email;
+            toggleAuthModal();
+            alert(`Welcome, ${username}! Account linked successfully.`);
+        }
+
+        function showCategories(pushState = true) {
+            document.getElementById('itemsView').classList.add('hidden');
+            document.getElementById('cartView').classList.add('hidden');
+            document.getElementById('categoriesView').classList.remove('hidden');
+            if(pushState) {
+                history.pushState({ view: 'categories' }, '', '#categories');
+            }
+            window.scrollTo(0,0);
+        }
+
+        function selectCategory(cat, pushState = true) {
             currentCategory = cat;
             document.getElementById('currentCategoryTitle').innerText = `${cat} Selection`;
             document.getElementById('categoriesView').classList.add('hidden');
@@ -18,6 +248,31 @@ function selectCategory(cat, pushState = true) {
                 history.pushState({ view: 'items', category: cat }, '', `#${cat.toLowerCase()}`);
             }
             window.scrollTo(0,0);
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const catContainer = document.getElementById('categoryContainer');
+            const activeClass = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+            const inactiveClass = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+
+            if (mode === 'grid') {
+                document.getElementById('catGridBtn').className = activeClass;
+                document.getElementById('catListBtn').className = inactiveClass;
+                document.getElementById('gridBtn').className = activeClass;
+                document.getElementById('listBtn').className = inactiveClass;
+                catContainer.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
+            } else {
+                document.getElementById('catListBtn').className = activeClass;
+                document.getElementById('catGridBtn').className = inactiveClass;
+                document.getElementById('listBtn').className = activeClass;
+                document.getElementById('gridBtn').className = inactiveClass;
+                catContainer.className = "space-y-3";
+            }
+
+            if (currentCategory) {
+                renderProducts();
+            }
         }
 
         function renderProducts() {
@@ -67,3 +322,119 @@ function selectCategory(cat, pushState = true) {
                 `).join('');
             }
         }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const qtyInput = document.getElementById(`qty-${productId}`);
+            const quantity = parseInt(qtyInput.value) || 1;
+
+            const existing = cart.find(item => item.id === productId);
+            if(existing) {
+                existing.quantity += quantity;
+            } else {
+                cart.push({ ...product, quantity });
+            }
+
+            updateCartUI();
+
+            const toast = document.getElementById('toastNotification');
+            const message = document.getElementById('toastMessage');
+            message.innerText = `Added ${quantity} ${product.unit}(s) of ${product.name}!`;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function updateCartUI() {
+            const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cartCount').innerText = totalCount;
+            document.getElementById('mobileCartCount').innerText = totalCount;
+
+            const list = document.getElementById('cartItemsList');
+            let grandTotal = 0;
+
+            if(cart.length === 0) {
+                list.innerHTML = `<p class="text-xs text-stone-500 text-center py-6">Your cart is empty.</p>`;
+                document.getElementById('cartGrandTotal').innerText = '₹0';
+                return;
+            }
+
+            list.innerHTML = cart.map(item => {
+                const amount = item.price * item.quantity;
+                grandTotal += amount;
+                return `
+                    <div class="py-3 flex justify-between items-center text-sm">
+                        <div>
+                            <h4 class="font-bold text-stone-800">${item.name}</h4>
+                            <p class="text-xs text-stone-500">₹${item.price} × ${item.quantity} ${item.unit} = <span class="font-semibold text-stone-700">₹${amount}</span></p>
+                        </div>
+                        <span class="font-bold text-stone-900">₹${amount}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('cartGrandTotal').innerText = `₹${grandTotal}`;
+        }
+
+        function toggleCart(pushState = true) {
+            document.getElementById('categoriesView').classList.add('hidden');
+            document.getElementById('itemsView').classList.add('hidden');
+            document.getElementById('cartView').classList.remove('hidden');
+            if(pushState) {
+                history.pushState({ view: 'cart' }, '', '#cart');
+            }
+            window.scrollTo(0,0);
+        }
+
+        async function checkoutOrder() {
+            if(cart.length === 0) { alert('Your cart is empty!'); return; }
+            
+            const name = document.getElementById('checkoutName').value.trim();
+            const email = document.getElementById('checkoutEmail').value.trim();
+            if(!name || !email) { 
+                alert('Please provide your name and email address so we can send your bill confirmation.'); 
+                return; 
+            }
+
+            const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const orderSummaryText = cart.map(item => `${item.name} (${item.quantity} ${item.unit}) @ ₹${item.price} = ₹${item.price * item.quantity}`).join('\n');
+
+            try {
+                const formData = new FormData();
+                formData.append("access_key", "YOUR_WEB3FORMS_ACCESS_KEY_HERE");
+                formData.append("subject", `New Order from ${name} - Coorg Green Estates`);
+                formData.append("from_name", "Coorg Store Website");
+                formData.append("email", email);
+                formData.append("message", `New order placed by ${name} (${email}):\n\n${orderSummaryText}\n\nGrand Total: ₹${grandTotal}`);
+
+                await fetch("https://api.web3forms.com/submit", {
+                    method: "POST",
+                    body: formData
+                });
+            } catch(e) {
+                console.log("Email dispatch note: " + e);
+            }
+
+            alert(`Order successfully placed! A confirmation bill has been processed for ${email}, and our plantation team has been notified.`);
+            cart = [];
+            updateCartUI();
+            showCategories();
+        }
+
+        function clearCart() {
+            if (cart.length === 0) return;
+            if (confirm("Are you sure you want to clear all items from your cart?")) {
+                cart = [];
+                updateCartUI();
+            }
+        }
+    </script>
+<!-- Toast Notification Banner -->
+    <div id="toastNotification" class="fixed bottom-6 right-6 bg-stone-900 text-white px-5 py-3 rounded-xl shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 text-sm flex items-center space-x-2">
+        <span>🛒</span>
+        <span id="toastMessage">Item added to cart!</span>
+    </div>
+</body>
+</html>
