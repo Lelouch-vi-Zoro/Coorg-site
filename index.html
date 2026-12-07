@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Coorg Green Estates | Plantation Fresh</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-stone-50 text-stone-800 font-sans min-h-screen flex flex-col">
 
@@ -94,7 +96,7 @@
                 <div onclick="selectCategory('Fruits')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
                     <span class="text-4xl block mb-2 group-hover:scale-110 transition">🍊</span>
                     <h3 class="font-bold text-stone-800">Fruits</h3>
-                    <p class="text-xs text-stone-500 mt-1">Oranges, Papaya & Guava</p>
+                    <p class="text-xs text-stone-500 mt-1">Oranges, Papayas & Guava</p>
                 </div>
                 <div onclick="selectCategory('Saplings')" class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 hover:border-emerald-600 cursor-pointer transition text-center group">
                     <span class="text-4xl block mb-2 group-hover:scale-110 transition">🌱</span>
@@ -104,7 +106,7 @@
             </div>
         </div>
 
-        <!-- VIEW 2: ITEMS PAGE (With Grid / List Toggle) -->
+        <!-- VIEW 2: ITEMS PAGE -->
         <div id="itemsView" class="hidden">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                 <div>
@@ -168,17 +170,24 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        // YOUR BULLETPROOF LOCAL PRODUCT CATALOG
-        // To add/remove items, just edit this list!
+        // Supabase Configuration
+        const SUPABASE_URL = "https://ocanwvnituadyaplpjet.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_AGuAieioxI2RQWWFMiQBKg_4DwQxpmV";
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Fallback local catalog if offline or DB fails
         let products = [
-            { id: 1, name: "Coorg Arabica Coffee", category: "Coffee", price: 650, unit: "kg", description: "Smooth shade-grown Arabica with notes of chocolate and spice.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 2, name: "Coorg Robusta Coffee", category: "Coffee", price: 550, unit: "kg", description: "Bold, strong plantation Robusta beans.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 3, name: "Black Peppercorns", category: "Spice", price: 800, unit: "kg", description: "Hand-harvested pungent black pepper from estate vines.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 4, name: "Bird's Eye Chili", category: "Spice", price: 400, unit: "kg", description: "Fiery local kanthari chillies grown under shade trees.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 5, name: "Coorg Mandarin Oranges", category: "Fruits", price: 120, unit: "kg", description: "Juicy, sweet-tart estate mandarins.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 6, name: "Fresh Ripe Papayas", category: "Fruits", price: 60, unit: "kg", description: "Tree-ripened organic plantation papayas.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 7, name: "Pepper Rootstock Saplings", category: "Saplings", price: 50, unit: "piece", description: "Healthy rooted pepper cuttings ready for planting.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 8, name: "Coffee Rootstock Saplings", category: "Saplings", price: 40, unit: "piece", description: "Vigorous disease-resistant coffee seedlings.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" }
+            { id: 1, name: "Coorg Arabica Coffee Beans", category: "Coffee", price: 650, unit: "kg", description: "Rich, shade-grown Arabica from the Western Ghats.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Arabica.jpg" },
+            { id: 2, name: "Coorg Robusta Coffee Beans", category: "Coffee", price: 500, unit: "kg", description: "Strong, bold Robusta beans with a smooth crema.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Robusta.jpg" },
+            { id: 3, name: "Black Peppercorns", category: "Spice", price: 850, unit: "kg", description: "Hand-harvested pungent black pepper.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Pepper.png" },
+            { id: 4, name: "Bird's Eye Chili (Kanthari)", category: "Spice", price: 400, unit: "kg", description: "Fiery local Coorg bird's eye chilies.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/BEC.jpg" },
+            { id: 5, name: "Coorg Mandarin Oranges", category: "Fruits", price: 120, unit: "kg", description: "Juicy, sweet-tart locally grown Coorg oranges.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Orange.jpg" },
+            { id: 6, name: "Red Lady Papaya", category: "Fruits", price: 60, unit: "piece", description: "Sweet, thick-fleshed Red Lady papayas.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Red%20Lady.jpg" },
+            { id: 7, name: "Coorg Honey Dew Papaya", category: "Fruits", price: 50, unit: "piece", description: "Naturally sweet and aromatic Honey Dew papayas.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Honey%20dew.jpg" },
+            { id: 8, name: "Guava (Farm Fresh)", category: "Fruits", price: 80, unit: "kg", description: "Crisp, garden-fresh guavas.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Guava.jpg" },
+            { id: 9, name: "Pepper Rooted Cutting", category: "Saplings", price: 35, unit: "piece", description: "Vigorous rooted pepper cuttings ready for planting.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Pepper%20sap.jpg" },
+            { id: 10, name: "Arabica Coffee Sapling", category: "Saplings", price: 45, unit: "piece", description: "Healthy, disease-resistant Arabica rootstock saplings.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/Arabica%20sap.jpg" },
+            { id: 11, name: "Robusta Coffee Sapling", category: "Saplings", price: 40, unit: "piece", description: "Hardy Robusta saplings for high-yield growth.", image_url: "https://ocanwvnituadyaplpjet.supabase.co/storage/v1/object/public/products/robusta%20sap.webp" }
         ];
 
         let currentCategory = '';
@@ -186,7 +195,23 @@
         let cart = [];
         let loggedInUser = null;
 
-        window.onload = function() {
+        // Fetch products from Supabase on startup with fallback to local array
+        async function initStore() {
+            try {
+                const { data, error } = await supabaseClient.from('products').select('*');
+                if (!error && data && data.length > 0) {
+                    products = data;
+                    console.log("Loaded products from Supabase database.");
+                } else {
+                    console.log("Supabase fetch returned empty or error, using local catalog fallback.");
+                }
+            } catch (err) {
+                console.log("Network error connecting to Supabase, using local catalog fallback.");
+            }
+        }
+
+        window.onload = async function() {
+            await initStore();
             window.onpopstate = function(event) {
                 if(event.state && event.state.view === 'items') {
                     selectCategory(event.state.category, false);
@@ -395,9 +420,10 @@
                 return; 
             }
 
-            const grandTotal = cart.order.reduce ? 0 : cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
             const orderSummaryText = cart.map(item => `${item.name} (${item.quantity} ${item.unit}) @ ₹${item.price} = ₹${item.price * item.quantity}`).join('\n');
 
+            // 1. Send email via Web3Forms
             try {
                 const formData = new FormData();
                 formData.append("access_key", "366d4334-a0da-48e9-9c99-363a78dd4b62");
@@ -412,6 +438,15 @@
                 });
             } catch(e) {
                 console.log("Email dispatch note: " + e);
+            }
+
+            // 2. Backup log order to Supabase table
+            try {
+                await supabaseClient.from('orders').insert([
+                    { customer_email: email, items: cart, grand_total: grandTotal }
+                ]);
+            } catch(e) {
+                console.log("Supabase order backup note: " + e);
             }
 
             alert(`Order successfully placed! A confirmation bill has been processed for ${email}, and our plantation team has been notified.`);
