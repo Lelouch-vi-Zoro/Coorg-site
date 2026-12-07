@@ -57,6 +57,7 @@
                         <div class="relative">
                             <input type="password" id="modalPassword" placeholder="••••••••" class="w-full p-2.5 pr-10 border rounded-lg text-sm bg-stone-50">
                             <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-600 focus:outline-none">
+                                <!-- Eye Icon SVG -->
                                 <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -154,9 +155,9 @@
                 <span id="cartGrandTotal" class="text-2xl font-bold text-emerald-700">₹0</span>
             </div>
 
-            <!-- Email Capture for Checkout -->
-            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 mb-6">
-                <h4 class="text-xs font-bold uppercase text-stone-600 mb-2">Checkout Details</h4>
+            <!-- Checkout Details -->
+            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 mb-6 space-y-4">
+                <h4 class="text-xs font-bold uppercase text-stone-600">Checkout Details</h4>
                 <div class="space-y-3">
                     <div>
                         <label class="block text-xs text-stone-500 mb-1">Your Name or Username</label>
@@ -165,6 +166,49 @@
                     <div>
                         <label class="block text-xs text-stone-500 mb-1">Email Address (To receive your order bill confirmation)</label>
                         <input type="email" id="checkoutEmail" placeholder="name@example.com" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+                    </div>
+                </div>
+
+                <!-- Payment Method Selection -->
+                <div class="pt-2 border-t border-stone-200">
+                    <h4 class="text-xs font-bold uppercase text-stone-600 mb-3">Payment Method</h4>
+                    <div class="grid grid-cols-3 gap-2 mb-3">
+                        <label class="cursor-pointer border rounded-lg p-2.5 bg-white flex flex-col items-center text-center has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 transition">
+                            <input type="radio" name="paymentMethod" value="COD" checked onchange="togglePaymentDetails()" class="text-emerald-600 focus:ring-emerald-500 mb-1">
+                            <span class="text-xs font-semibold text-stone-800">💵 COD</span>
+                        </label>
+                        <label class="cursor-pointer border rounded-lg p-2.5 bg-white flex flex-col items-center text-center has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 transition">
+                            <input type="radio" name="paymentMethod" value="UPI" onchange="togglePaymentDetails()" class="text-emerald-600 focus:ring-emerald-500 mb-1">
+                            <span class="text-xs font-semibold text-stone-800">📱 UPI</span>
+                        </label>
+                        <label class="cursor-pointer border rounded-lg p-2.5 bg-white flex flex-col items-center text-center has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40 transition">
+                            <input type="radio" name="paymentMethod" value="Card" onchange="togglePaymentDetails()" class="text-emerald-600 focus:ring-emerald-500 mb-1">
+                            <span class="text-xs font-semibold text-stone-800">💳 Card</span>
+                        </label>
+                    </div>
+
+                    <!-- UPI Details Drawer -->
+                    <div id="upiDetailsBox" class="hidden mt-3 pt-3 border-t border-stone-200 space-y-2">
+                        <div class="bg-white p-3 rounded-lg border border-stone-200 text-center">
+                            <p class="text-xs text-stone-500">Pay via any UPI App to:</p>
+                            <p class="text-sm font-bold text-emerald-800 select-all mt-0.5">YOUR_UPI_ID@okicici</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-stone-500 mb-1">UPI Transaction / UTR Reference ID (12 digits)</label>
+                            <input type="text" id="upiRefId" placeholder="e.g. 432198765432" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Card Details Drawer -->
+                    <div id="cardDetailsBox" class="hidden mt-3 pt-3 border-t border-stone-200 space-y-2">
+                        <div class="bg-white p-3 rounded-lg border border-stone-200 text-center">
+                            <p class="text-xs text-stone-500">Pay securely via Credit or Debit Card:</p>
+                            <a href="https://rzp.io/l/your-payment-link" target="_blank" class="inline-block mt-2 bg-stone-900 text-white text-xs font-medium px-4 py-2 rounded-lg hover:bg-stone-800 transition">Open Secure Card Payment Page ↗</a>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-stone-500 mb-1">Card Payment Reference / Order ID</label>
+                            <input type="text" id="cardRefId" placeholder="e.g. pay_Ghz91... or last 4 digits" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -203,18 +247,14 @@
         let cart = [];
         let loggedInUser = null;
 
-        // Fetch products from Supabase on startup with fallback to local array
         async function initStore() {
             try {
                 const { data, error } = await supabaseClient.from('products').select('*');
                 if (!error && data && data.length > 0) {
                     products = data;
-                    console.log("Loaded products from Supabase database.");
-                } else {
-                    console.log("Supabase fetch returned empty or error, using local catalog fallback.");
                 }
             } catch (err) {
-                console.log("Network error connecting to Supabase, using local catalog fallback.");
+                console.log("Using local product catalog fallback.");
             }
         }
 
@@ -234,6 +274,33 @@
         function toggleAuthModal() {
             const modal = document.getElementById('authModal');
             modal.classList.toggle('hidden');
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('modalPassword');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />`;
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />`;
+            }
+        }
+
+        function togglePaymentDetails() {
+            const selected = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const upiBox = document.getElementById('upiDetailsBox');
+            const cardBox = document.getElementById('cardDetailsBox');
+            
+            upiBox.classList.add('hidden');
+            cardBox.classList.add('hidden');
+
+            if (selected === 'UPI') {
+                upiBox.classList.remove('hidden');
+            } else if (selected === 'Card') {
+                cardBox.classList.remove('hidden');
+            }
         }
 
         function handleUserAuth() {
@@ -259,18 +326,6 @@
             window.scrollTo(0,0);
         }
 
-        function togglePasswordVisibility() {
-            const passwordInput = document.getElementById('modalPassword');
-            const eyeIcon = document.getElementById('eyeIcon');
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />`;
-            } else {
-                passwordInput.type = 'password';
-                eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />`;
-            }
-        }
-        
         function selectCategory(cat, pushState = true) {
             currentCategory = cat;
             document.getElementById('currentCategoryTitle').innerText = `${cat} Selection`;
@@ -440,6 +495,23 @@
                 return; 
             }
 
+            const paymentChoice = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const upiRef = document.getElementById('upiRefId').value.trim();
+            const cardRef = document.getElementById('cardRefId').value.trim();
+            
+            if (paymentChoice === 'UPI' && !upiRef) {
+                alert('Please enter your 12-digit UPI Transaction / UTR Reference ID after completing the payment.');
+                return;
+            }
+            if (paymentChoice === 'Card' && !cardRef) {
+                alert('Please enter your Card Payment Reference / Order ID.');
+                return;
+            }
+
+            let paymentSummary = 'Cash on Delivery (COD)';
+            if (paymentChoice === 'UPI') paymentSummary = `UPI (UTR Ref: ${upiRef})`;
+            if (paymentChoice === 'Card') paymentSummary = `Credit/Debit Card (Ref: ${cardRef})`;
+
             const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
             const orderSummaryText = cart.map(item => `${item.name} (${item.quantity} ${item.unit}) @ ₹${item.price} = ₹${item.price * item.quantity}`).join('\n');
 
@@ -447,30 +519,35 @@
             try {
                 const formData = new FormData();
                 formData.append("access_key", "366d4334-a0da-48e9-9c99-363a78dd4b62");
-                formData.append("subject", `New Order from ${name} - Coorg Green Estates`);
+                formData.append("subject", `New Order (${paymentChoice}) from ${name} - Coorg Green Estates`);
                 formData.append("from_name", "Coorg Store Website");
                 formData.append("email", email);
-                formData.append("message", `New order placed by ${name} (${email}):\n\n${orderSummaryText}\n\nGrand Total: ₹${grandTotal}`);
+                formData.append("message", `New order placed by ${name} (${email}):\n\nPayment Method: ${paymentSummary}\n\nItems:\n${orderSummaryText}\n\nGrand Total: ₹${grandTotal}`);
 
-                await fetch("https://api.web3forms.com/submit", {
+                const response = await fetch("https://api.web3forms.com/submit", {
                     method: "POST",
                     body: formData
                 });
+                const result = await response.json();
+                console.log("Web3Forms response:", result);
             } catch(e) {
-                console.log("Email dispatch note: " + e);
+                console.log("Email dispatch error: " + e);
             }
 
             // 2. Backup log order to Supabase table
             try {
-                await supabaseClient.from('orders').insert([
-                    { customer_email: email, items: cart, grand_total: grandTotal }
+                const { error } = await supabaseClient.from('orders').insert([
+                    { customer_email: email, items: cart, grand_total: grandTotal, payment_method: paymentSummary }
                 ]);
+                if (error) console.log("Supabase insert error:", error);
             } catch(e) {
-                console.log("Supabase order backup note: " + e);
+                console.log("Supabase order backup error: " + e);
             }
 
-            alert(`Order successfully placed! A confirmation bill has been processed for ${email}, and our plantation team has been notified.`);
+            alert(`Order successfully placed via ${paymentChoice}! Our plantation team has been notified.`);
             cart = [];
+            document.getElementById('upiRefId').value = '';
+            document.getElementById('cardRefId').value = '';
             updateCartUI();
             showCategories();
         }
