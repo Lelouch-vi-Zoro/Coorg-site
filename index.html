@@ -36,6 +36,17 @@
     <!-- MAIN CONTENT AREA -->
     <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6">
 
+        <!-- CONFIG BANNER FOR SUPABASE -->
+		<div id="configBanner" class="bg-amber-50 border border-amber-200 p-4 rounded-xl mb-6 shadow-sm">
+            <h3 class="font-bold text-amber-800 text-sm mb-1">⚙️ Quick Setup: Supabase Connection</h3>
+            <p class="text-xs text-amber-700 mb-3">Paste your Project URL and Publishable API Key below to load your plantation products.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <input type="text" id="supabaseUrlInput" placeholder="https://ocanwvnituadyaplpjet.supabase.co" class="p-2 border rounded text-xs bg-white">
+                <input type="text" id="supabaseKeyInput" placeholder="sb_publishable_AGuAieioxI2RQWWFMiQBKg_4DwQxpmV" class="p-2 border rounded text-xs bg-white">
+            </div>
+            <button onclick="saveConfig()" class="mt-2 bg-amber-700 text-white text-xs px-3 py-1.5 rounded font-medium hover:bg-amber-800">Save & Connect</button>
+        </div>
+
         <!-- AUTH MODAL (Popup for Sign in / Register) -->
         <div id="authModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 relative">
@@ -69,10 +80,10 @@
                 </div>
 
                 <div class="flex items-center space-x-3">
-                    <!-- Universal Grid/List Toggle -->
+                    <!-- Categories Grid/List Toggle -->
                     <div class="flex items-center space-x-1 bg-stone-200 p-1 rounded-lg">
-                        <button onclick="setViewMode('grid')" id="catGridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid</button>
-                        <button onclick="setViewMode('list')" id="catListBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List</button>
+                        <button onclick="setCategoryViewMode('grid')" id="catGridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid</button>
+                        <button onclick="setCategoryViewMode('list')" id="catListBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List</button>
                     </div>
                     <button onclick="toggleCart()" class="md:hidden bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium">
                         🛒 Cart (<span id="mobileCartCount">0</span>)
@@ -112,10 +123,10 @@
                     <h2 id="currentCategoryTitle" class="text-2xl font-bold text-stone-900">Category Items</h2>
                 </div>
 
-                <!-- Universal Grid / List Toggle Buttons -->
+                <!-- Product Grid / List Toggle Buttons -->
                 <div class="flex items-center space-x-2 bg-stone-200 p-1 rounded-lg">
-                    <button onclick="setViewMode('grid')" id="gridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid View</button>
-                    <button onclick="setViewMode('list')" id="listBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List View</button>
+                    <button onclick="setItemViewMode('grid')" id="gridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid View</button>
+                    <button onclick="setItemViewMode('list')" id="listBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List View</button>
                 </div>
             </div>
 
@@ -169,26 +180,21 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        // YOUR BULLETPROOF LOCAL PRODUCT CATALOG
-        // To add/remove items, just edit this list!
-        let products = [
-            { id: 1, name: "Coorg Arabica Coffee", category: "Coffee", price: 650, unit: "kg", description: "Smooth shade-grown Arabica with notes of chocolate and spice.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 2, name: "Coorg Robusta Coffee", category: "Coffee", price: 550, unit: "kg", description: "Bold, strong plantation Robusta beans.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 3, name: "Black Peppercorns", category: "Spice", price: 800, unit: "kg", description: "Hand-harvested pungent black pepper from estate vines.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 4, name: "Bird's Eye Chili", category: "Spice", price: 400, unit: "kg", description: "Fiery local kanthari chillies grown under shade trees.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 5, name: "Coorg Mandarin Oranges", category: "Fruits", price: 120, unit: "kg", description: "Juicy, sweet-tart estate mandarins.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 6, name: "Fresh Ripe Papayas", category: "Fruits", price: 60, unit: "kg", description: "Tree-ripened organic plantation papayas.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 7, name: "Pepper Rootstock Saplings", category: "Saplings", price: 50, unit: "piece", description: "Healthy rooted pepper cuttings ready for planting.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
-            { id: 8, name: "Coffee Rootstock Saplings", category: "Saplings", price: 40, unit: "piece", description: "Vigorous disease-resistant coffee seedlings.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" }
-        ];
-
+        // HARDCODED SUPABASE KEYS (No setup box needed!)
+        const SUPABASE_URL = "https://ocanwvnituadyaplpjet.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_AGuAieioxI2RQWWFMiQBKg_4DwQxpmV";
+		let supabaseClient = null;
         let currentCategory = '';
-        let viewMode = 'grid';
+        let itemViewModel = 'grid'; 
+        let catViewModel = 'grid';
+        let products = [];
         let cart = [];
         let loggedInUser = null;
 
         window.onload = function() {
-            // Handles browser back/forward navigation smoothly
+            // Automatically connect in the background for every visitor
+            initSupabase(SUPABASE_URL, SUPABASE_KEY);
+            
             window.onpopstate = function(event) {
                 if(event.state && event.state.view === 'items') {
                     selectCategory(event.state.category, false);
@@ -199,6 +205,53 @@
                 }
             };
         };
+            
+            window.onpopstate = function(event) {
+                if(event.state && event.state.view === 'items') {
+                    selectCategory(event.state.category, false);
+                } else if(event.state && event.state.view === 'cart') {
+                    toggleCart(false);
+                } else {
+                    showCategories(false);
+                }
+            };
+        };
+
+		/*	
+        function saveConfig() {
+            const url = document.getElementById('supabaseUrlInput').value.trim();
+            const key = document.getElementById('supabaseKeyInput').value.trim();
+            if(!url || !key) { alert('Please enter both URL and Key'); return; }
+            localStorage.setItem('sb_url', url);
+            localStorage.setItem('sb_key', key);
+            initSupabase(url, key);
+            alert('Connected successfully!');
+        }
+		*/
+
+        function initSupabase(url, key) {
+            try {
+                supabaseClient = supabase.createClient(url, key);
+                // Hide the config banner permanently if it exists in HTML
+                const banner = document.getElementById('configBanner');
+                if(banner) banner.style.display = 'none';
+                fetchProducts();
+            } catch (err) {
+                console.error("Backend connection error:", err);
+            }
+        }
+
+        async function fetchProducts() {
+            if(!supabaseClient) return;
+            const { data, error } = await supabaseClient.from('products').select('*');
+            if(error) {
+                console.error("Database fetch error:", error.message);
+                return;
+            }
+            if(data) { 
+                products = data; 
+            }
+        }
 
         function toggleAuthModal() {
             const modal = document.getElementById('authModal');
@@ -228,21 +281,16 @@
             window.scrollTo(0,0);
         }
 
-        function selectCategory(cat, pushState = true) {
+        async function selectCategory(cat, pushState = true) {
             currentCategory = cat;
             document.getElementById('currentCategoryTitle').innerText = `${cat} Selection`;
             document.getElementById('categoriesView').classList.add('hidden');
             document.getElementById('cartView').classList.add('hidden');
             document.getElementById('itemsView').classList.remove('hidden');
             
-            // Ensure the item view container matches whatever global viewMode is currently active!
-            const container = document.getElementById('productContainer');
-            if (viewMode === 'grid') {
-                container.className = "grid grid-cols-1 md:grid-cols-3 gap-6";
-            } else {
-                container.className = "space-y-3";
+            if(products.length === 0 && supabaseClient) {
+                await fetchProducts();
             }
-
             renderProducts();
             if(pushState) {
                 history.pushState({ view: 'items', category: cat }, '', `#${cat.toLowerCase()}`);
@@ -250,29 +298,30 @@
             window.scrollTo(0,0);
         }
 
-        function setViewMode(mode) {
-            viewMode = mode;
-            const catContainer = document.getElementById('categoryContainer');
-            const activeClass = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
-            const inactiveClass = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
-
-            if (mode === 'grid') {
-                document.getElementById('catGridBtn').className = activeClass;
-                document.getElementById('catListBtn').className = inactiveClass;
-                document.getElementById('gridBtn').className = activeClass;
-                document.getElementById('listBtn').className = inactiveClass;
-                catContainer.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
+        function setCategoryViewMode(mode) {
+            catViewModel = mode;
+            const container = document.getElementById('categoryContainer');
+            if(mode === 'grid') {
+                document.getElementById('catGridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+                document.getElementById('catListBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+                container.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
             } else {
-                document.getElementById('catListBtn').className = activeClass;
-                document.getElementById('catGridBtn').className = inactiveClass;
-                document.getElementById('listBtn').className = activeClass;
-                document.getElementById('gridBtn').className = inactiveClass;
-                catContainer.className = "space-y-3";
+                document.getElementById('catListBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+                document.getElementById('catGridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+                container.className = "space-y-3";
             }
+        }
 
-            if (currentCategory) {
-                renderProducts();
+        function setItemViewMode(mode) {
+            itemViewModel = mode;
+            if(mode === 'grid') {
+                document.getElementById('gridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+                document.getElementById('listBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+            } else {
+                document.getElementById('listBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+                document.getElementById('gridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
             }
+            renderProducts();
         }
 
         function renderProducts() {
@@ -280,11 +329,11 @@
             const filtered = products.filter(p => p.category.toLowerCase() === currentCategory.toLowerCase());
             
             if(filtered.length === 0) {
-                container.innerHTML = `<p class="text-stone-500 text-sm col-span-3 text-center py-10">No items found in this category.</p>`;
+                container.innerHTML = `<p class="text-stone-500 text-sm col-span-3 text-center py-10">No items found in this category yet. Add items in your Supabase table!</p>`;
                 return;
             }
 
-            if(viewMode === 'grid') {
+            if(itemViewModel === 'grid') {
                 container.className = "grid grid-cols-1 md:grid-cols-3 gap-6";
                 container.innerHTML = filtered.map(p => `
                     <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
@@ -337,11 +386,14 @@
 
             updateCartUI();
 
+            // Show smooth auto-disappearing toast notification
             const toast = document.getElementById('toastNotification');
             const message = document.getElementById('toastMessage');
             message.innerText = `Added ${quantity} ${product.unit}(s) of ${product.name}!`;
             
             toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            // Hide after 3 seconds
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
@@ -401,9 +453,19 @@
             const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
             const orderSummaryText = cart.map(item => `${item.name} (${item.quantity} ${item.unit}) @ ₹${item.price} = ₹${item.price * item.quantity}`).join('\n');
 
+            if(supabaseClient) {
+                const { error } = await supabaseClient.from('orders').insert([
+                    { customer_email: email, items: cart, grand_total: grandTotal }
+                ]);
+                if(error) {
+                    alert('Error saving order to database: ' + error.message);
+                    return;
+                }
+            }
+
             try {
                 const formData = new FormData();
-                formData.append("access_key", "YOUR_WEB3FORMS_ACCESS_KEY_HERE");
+                formData.append("access_key", "366d4334-a0da-48e9-9c99-363a78dd4b62");
                 formData.append("subject", `New Order from ${name} - Coorg Green Estates`);
                 formData.append("from_name", "Coorg Store Website");
                 formData.append("email", email);
@@ -422,8 +484,7 @@
             updateCartUI();
             showCategories();
         }
-
-        function clearCart() {
+		function clearCart() {
             if (cart.length === 0) return;
             if (confirm("Are you sure you want to clear all items from your cart?")) {
                 cart = [];
@@ -431,7 +492,7 @@
             }
         }
     </script>
-    <!-- Toast Notification Banner -->
+<!-- Toast Notification Banner -->
     <div id="toastNotification" class="fixed bottom-6 right-6 bg-stone-900 text-white px-5 py-3 rounded-xl shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 text-sm flex items-center space-x-2">
         <span>🛒</span>
         <span id="toastMessage">Item added to cart!</span>
