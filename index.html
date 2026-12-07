@@ -180,21 +180,27 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        // HARDCODED SUPABASE KEYS (No setup box needed!)
-        const SUPABASE_URL = "https://ocanwvnituadyaplpjet.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_AGuAieioxI2RQWWFMiQBKg_4DwQxpmV";
-		let supabaseClient = null;
+        // YOUR BULLETPROOF LOCAL PRODUCT CATALOG
+        // To add/remove items, just edit this list!
+        let products = [
+            { id: 1, name: "Coorg Arabica Coffee", category: "Coffee", price: 650, unit: "kg", description: "Smooth shade-grown Arabica with notes of chocolate and spice.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 2, name: "Coorg Robusta Coffee", category: "Coffee", price: 550, unit: "kg", description: "Bold, strong plantation Robusta beans.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 3, name: "Black Peppercorns", category: "Spice", price: 800, unit: "kg", description: "Hand-harvested pungent black pepper from estate vines.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 4, name: "Bird's Eye Chili", category: "Spice", price: 400, unit: "kg", description: "Fiery local kanthari chillies grown under shade trees.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 5, name: "Coorg Mandarin Oranges", category: "Fruits", price: 120, unit: "kg", description: "Juicy, sweet-tart estate mandarins.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 6, name: "Fresh Ripe Papayas", category: "Fruits", price: 60, unit: "kg", description: "Tree-ripened organic plantation papayas.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 7, name: "Pepper Rootstock Saplings", category: "Saplings", price: 50, unit: "piece", description: "Healthy rooted pepper cuttings ready for planting.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" },
+            { id: 8, name: "Coffee Rootstock Saplings", category: "Saplings", price: 40, unit: "piece", description: "Vigorous disease-resistant coffee seedlings.", image_url: "MV5BZTNjZjljNjItYjg1Yi00ZDdiLWEwMGMtZjUwNzRkOTc1ZmNlXkEyXkFqcGdeQXVyODc5MTI0NjU@._V1_.jpg" }
+        ];
+
         let currentCategory = '';
         let itemViewModel = 'grid'; 
         let catViewModel = 'grid';
-        let products = [];
         let cart = [];
         let loggedInUser = null;
 
         window.onload = function() {
-            // Automatically connect in the background for every visitor
-            initSupabase(SUPABASE_URL, SUPABASE_KEY);
-            
+            // Handles browser back/forward navigation smoothly
             window.onpopstate = function(event) {
                 if(event.state && event.state.view === 'items') {
                     selectCategory(event.state.category, false);
@@ -205,53 +211,6 @@
                 }
             };
         };
-            
-            window.onpopstate = function(event) {
-                if(event.state && event.state.view === 'items') {
-                    selectCategory(event.state.category, false);
-                } else if(event.state && event.state.view === 'cart') {
-                    toggleCart(false);
-                } else {
-                    showCategories(false);
-                }
-            };
-        };
-
-		/*	
-        function saveConfig() {
-            const url = document.getElementById('supabaseUrlInput').value.trim();
-            const key = document.getElementById('supabaseKeyInput').value.trim();
-            if(!url || !key) { alert('Please enter both URL and Key'); return; }
-            localStorage.setItem('sb_url', url);
-            localStorage.setItem('sb_key', key);
-            initSupabase(url, key);
-            alert('Connected successfully!');
-        }
-		*/
-
-        function initSupabase(url, key) {
-            try {
-                supabaseClient = supabase.createClient(url, key);
-                // Hide the config banner permanently if it exists in HTML
-                const banner = document.getElementById('configBanner');
-                if(banner) banner.style.display = 'none';
-                fetchProducts();
-            } catch (err) {
-                console.error("Backend connection error:", err);
-            }
-        }
-
-        async function fetchProducts() {
-            if(!supabaseClient) return;
-            const { data, error } = await supabaseClient.from('products').select('*');
-            if(error) {
-                console.error("Database fetch error:", error.message);
-                return;
-            }
-            if(data) { 
-                products = data; 
-            }
-        }
 
         function toggleAuthModal() {
             const modal = document.getElementById('authModal');
@@ -281,16 +240,13 @@
             window.scrollTo(0,0);
         }
 
-        async function selectCategory(cat, pushState = true) {
+        function selectCategory(cat, pushState = true) {
             currentCategory = cat;
             document.getElementById('currentCategoryTitle').innerText = `${cat} Selection`;
             document.getElementById('categoriesView').classList.add('hidden');
             document.getElementById('cartView').classList.add('hidden');
             document.getElementById('itemsView').classList.remove('hidden');
             
-            if(products.length === 0 && supabaseClient) {
-                await fetchProducts();
-            }
             renderProducts();
             if(pushState) {
                 history.pushState({ view: 'items', category: cat }, '', `#${cat.toLowerCase()}`);
@@ -329,7 +285,7 @@
             const filtered = products.filter(p => p.category.toLowerCase() === currentCategory.toLowerCase());
             
             if(filtered.length === 0) {
-                container.innerHTML = `<p class="text-stone-500 text-sm col-span-3 text-center py-10">No items found in this category yet. Add items in your Supabase table!</p>`;
+                container.innerHTML = `<p class="text-stone-500 text-sm col-span-3 text-center py-10">No items found in this category.</p>`;
                 return;
             }
 
@@ -386,14 +342,11 @@
 
             updateCartUI();
 
-            // Show smooth auto-disappearing toast notification
             const toast = document.getElementById('toastNotification');
             const message = document.getElementById('toastMessage');
             message.innerText = `Added ${quantity} ${product.unit}(s) of ${product.name}!`;
             
             toast.classList.remove('translate-y-20', 'opacity-0');
-            
-            // Hide after 3 seconds
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
@@ -453,19 +406,9 @@
             const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
             const orderSummaryText = cart.map(item => `${item.name} (${item.quantity} ${item.unit}) @ ₹${item.price} = ₹${item.price * item.quantity}`).join('\n');
 
-            if(supabaseClient) {
-                const { error } = await supabaseClient.from('orders').insert([
-                    { customer_email: email, items: cart, grand_total: grandTotal }
-                ]);
-                if(error) {
-                    alert('Error saving order to database: ' + error.message);
-                    return;
-                }
-            }
-
             try {
                 const formData = new FormData();
-                formData.append("access_key", "366d4334-a0da-48e9-9c99-363a78dd4b62");
+                formData.append("access_key", "YOUR_WEB3FORMS_ACCESS_KEY_HERE");
                 formData.append("subject", `New Order from ${name} - Coorg Green Estates`);
                 formData.append("from_name", "Coorg Store Website");
                 formData.append("email", email);
@@ -484,7 +427,8 @@
             updateCartUI();
             showCategories();
         }
-		function clearCart() {
+
+        function clearCart() {
             if (cart.length === 0) return;
             if (confirm("Are you sure you want to clear all items from your cart?")) {
                 cart = [];
