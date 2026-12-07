@@ -81,10 +81,10 @@
                 </div>
 
                 <div class="flex items-center space-x-3">
-                    <!-- Categories Grid/List Toggle -->
+                    <!-- Universal Grid/List Toggle -->
                     <div class="flex items-center space-x-1 bg-stone-200 p-1 rounded-lg">
-                        <button onclick="setCategoryViewMode('grid')" id="catGridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid</button>
-                        <button onclick="setCategoryViewMode('list')" id="catListBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List</button>
+                        <button onclick="setViewMode('grid')" id="catGridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid</button>
+                        <button onclick="setViewMode('list')" id="catListBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List</button>
                     </div>
                     <button onclick="toggleCart()" class="md:hidden bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium">
                         🛒 Cart (<span id="mobileCartCount">0</span>)
@@ -124,10 +124,10 @@
                     <h2 id="currentCategoryTitle" class="text-2xl font-bold text-stone-900">Category Items</h2>
                 </div>
 
-                <!-- Product Grid / List Toggle Buttons -->
+                <!-- Universal Grid / List Toggle Buttons -->
                 <div class="flex items-center space-x-2 bg-stone-200 p-1 rounded-lg">
-                    <button onclick="setItemViewMode('grid')" id="gridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid View</button>
-                    <button onclick="setItemViewMode('list')" id="listBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List View</button>
+                    <button onclick="setViewMode('grid')" id="gridBtn" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition">Grid View</button>
+                    <button onclick="setViewMode('list')" id="listBtn" class="px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition">List View</button>
                 </div>
             </div>
 
@@ -195,8 +195,7 @@
         ];
 
         let currentCategory = '';
-        let itemViewModel = 'grid'; 
-        let catViewModel = 'grid';
+        let viewMode = 'grid';
         let cart = [];
         let loggedInUser = null;
 
@@ -255,30 +254,29 @@
             window.scrollTo(0,0);
         }
 
-        function setCategoryViewMode(mode) {
-            catViewModel = mode;
-            const container = document.getElementById('categoryContainer');
-            if(mode === 'grid') {
-                document.getElementById('catGridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
-                document.getElementById('catListBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
-                container.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
-            } else {
-                document.getElementById('catListBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
-                document.getElementById('catGridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
-                container.className = "space-y-3";
-            }
-        }
+        function setViewMode(mode) {
+            viewMode = mode;
+            const catContainer = document.getElementById('categoryContainer');
+            const activeClass = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
+            const inactiveClass = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
 
-        function setItemViewMode(mode) {
-            itemViewModel = mode;
-            if(mode === 'grid') {
-                document.getElementById('gridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
-                document.getElementById('listBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+            if (mode === 'grid') {
+                document.getElementById('catGridBtn').className = activeClass;
+                document.getElementById('catListBtn').className = inactiveClass;
+                document.getElementById('gridBtn').className = activeClass;
+                document.getElementById('listBtn').className = inactiveClass;
+                catContainer.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
             } else {
-                document.getElementById('listBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium bg-white shadow-sm transition";
-                document.getElementById('gridBtn').className = "px-3 py-1.5 rounded-md text-xs font-medium text-stone-600 transition";
+                document.getElementById('catListBtn').className = activeClass;
+                document.getElementById('catGridBtn').className = inactiveClass;
+                document.getElementById('listBtn').className = activeClass;
+                document.getElementById('gridBtn').className = inactiveClass;
+                catContainer.className = "space-y-3";
             }
-            renderProducts();
+
+            if (currentCategory) {
+                renderProducts();
+            }
         }
 
         function renderProducts() {
@@ -290,7 +288,7 @@
                 return;
             }
 
-            if(itemViewModel === 'grid') {
+            if(viewMode === 'grid') { {
                 container.className = "grid grid-cols-1 md:grid-cols-3 gap-6";
                 container.innerHTML = filtered.map(p => `
                     <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
