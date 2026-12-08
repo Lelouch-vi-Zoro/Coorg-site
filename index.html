@@ -401,18 +401,31 @@
                     return;
                 }
 
-                // Prevent claiming an already-taken username
-                const { data: existingUser } = await supabaseClient
+                // 1. Check if this email already has a profile locked to a username
+                const { data: existingEmailProfile } = await supabaseClient
+                    .from('profiles')
+                    .select('username')
+                    .ilike('email', email)
+                    .maybeSingle();
+
+                if (existingEmailProfile) {
+                    alert(`This email is already registered under username "${existingEmailProfile.username}". Please switch to Sign In.`);
+                    return;
+                }
+
+                // 2. Check if this username is already taken by another email
+                const { data: existingUsernameProfile } = await supabaseClient
                     .from('profiles')
                     .select('id')
                     .ilike('username', username)
                     .maybeSingle();
 
-                if (existingUser) {
+                if (existingUsernameProfile) {
                     alert('That username is already taken. Please choose another.');
                     return;
                 }
 
+                // 3. Create account in Supabase Auth
                 const { data, error } = await supabaseClient.auth.signUp({
                     email,
                     password,
@@ -426,23 +439,26 @@
                     return;
                 }
 
+                // 4. Insert profile row if user object exists
+                if (data.user) {
+                    const { error: profileError } = await supabaseClient
+                        .from('profiles')
+                        .upsert([{ id: data.user.id, email, username }], { onConflict: 'id' });
+
+                    if (profileError) {
+                        console.log('Profile save note:', profileError.message);
+                    }
+                }
+
                 if (!data.session) {
                     alert('Account created! Check your email inbox (and spam folder) for the confirmation link before signing in.');
                     toggleAuthModal();
                     return;
                 }
 
-                const { error: profileError } = await supabaseClient
-                    .from('profiles')
-                    .insert([{ id: data.user.id, email, username }]);
-
-                if (profileError) {
-                    console.log('Profile save note:', profileError.message);
-                }
-
                 applyLoggedInUI(data.user, username);
                 toggleAuthModal();
-                alert(`Welcome, ${username}! Your email is now linked to this account.`);
+                alert(`Welcome, ${username}! Your email is now locked to this username.`);
             } else {
                 const { data, error } = await supabaseClient.auth.signInWithPassword({
                     email,
@@ -458,7 +474,7 @@
                     .from('profiles')
                     .select('username')
                     .eq('id', data.user.id)
-                    .single();
+                    .maybeSingle();
 
                 const lockedUsername = profile?.username || data.user.user_metadata?.username || email.split('@')[0];
                 applyLoggedInUI(data.user, lockedUsername);
