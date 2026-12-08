@@ -510,6 +510,13 @@
 
         async function checkoutOrder() {
             if(cart.length === 0) { alert('Your cart is empty!'); return; }
+
+            // 1. Force Registration / Sign-In before ordering
+            if (!loggedInUser) {
+                alert('Please Sign In or Register an account first before placing an order!');
+                toggleAuthModal();
+                return;
+            }
             
             const name = document.getElementById('checkoutName').value.trim();
             const email = document.getElementById('checkoutEmail').value.trim();
@@ -519,8 +526,8 @@
                 alert('Please provide a valid name (at least 2 characters).'); 
                 return; 
             }
-            if(!emailRegex.test(email)) { 
-                alert('Please provide a valid email address (e.g. name@example.com).'); 
+            if(!emailRegex.test(email)) || email.toLowerCase() !== loggedInUser.email.toLowerCase()) { 
+                alert('Checkout email must match your registered account email.'); 
                 return; 
             }
 
