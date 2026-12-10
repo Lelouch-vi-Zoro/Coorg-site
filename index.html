@@ -356,6 +356,7 @@
                 submitBtn.innerText = 'Sign In';
                 subtitle.innerText = 'Sign in with the email and password you registered.';
             }
+        }
 
         function applyLoggedInUI(user, username) {
             loggedInUser = { id: user.id, username, email: user.email };
@@ -578,18 +579,21 @@
         function renderProducts() {
             const container = document.getElementById('productContainer');
             const filtered = products.filter(p => p.category.toLowerCase() === currentCategory.toLowerCase());
-            const stockWarningHTML = (product.in_stock && Number(product.stock_qty) > 0 && Number(product.stock_qty) <= 10)
-                ? `<div class="mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1">Warning! Only ${product.stock_qty} ${product.unit} left in stock, order now to grab yours!!</div>`
-                : '';
-            if(filtered.length === 0) {
+
+            if (filtered.length === 0) {
                 container.innerHTML = `<p class="text-stone-500 text-sm col-span-3 text-center py-10">No items found in this category.</p>`;
                 return;
             }
 
-            if(viewMode === 'grid') {
+            if (viewMode === 'grid') {
                 container.className = "grid grid-cols-1 md:grid-cols-3 gap-6";
                 container.innerHTML = filtered.map(p => {
-                    const available = p.in_stock !== false;
+                    const available = p.in_stock !== false && Number(p.stock_qty ?? 1) > 0;
+                    const stockQty = Number(p.stock_qty);
+                    const stockWarningHTML = (available && !Number.isNaN(stockQty) && stockQty > 0 && stockQty <= 10)
+                        ? `<div class="mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1">Warning! Only ${stockQty} ${p.unit} left in stock, order now to grab yours!!</div>`
+                        : '';
+
                     return `
                     <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col ${!available ? 'opacity-65' : ''}">
                         <div class="relative">
@@ -599,6 +603,7 @@
                         <div class="p-4 flex flex-col flex-grow">
                             <h3 class="font-bold text-stone-900">${p.name}</h3>
                             <p class="text-xs text-stone-500 mt-1 flex-grow">${p.description || ''}</p>
+                            ${stockWarningHTML}
                             <div class="mt-4 flex items-center justify-between">
                                 <span class="font-bold text-emerald-700">₹${p.price} / ${p.unit}</span>
                                 ${available ? `
@@ -609,11 +614,17 @@
                             </div>
                         </div>
                     </div>
-                `}).join('');
+                `;
+                }).join('');
             } else {
                 container.className = "space-y-3";
                 container.innerHTML = filtered.map(p => {
-                    const available = p.in_stock !== false;
+                    const available = p.in_stock !== false && Number(p.stock_qty ?? 1) > 0;
+                    const stockQty = Number(p.stock_qty);
+                    const stockWarningHTML = (available && !Number.isNaN(stockQty) && stockQty > 0 && stockQty <= 10)
+                        ? `<div class="mt-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1 inline-block">Warning! Only ${stockQty} ${p.unit} left in stock, order now to grab yours!!</div>`
+                        : '';
+
                     return `
                     <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex items-center justify-between ${!available ? 'opacity-65' : ''}">
                         <div class="flex items-center space-x-4">
@@ -624,6 +635,7 @@
                                     ${!available ? '<span class="bg-rose-100 text-rose-700 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Out of Stock</span>' : ''}
                                 </div>
                                 <p class="text-xs text-stone-500">${p.description || ''}</p>
+                                ${stockWarningHTML}
                                 <span class="font-bold text-emerald-700 text-xs mt-1 block">₹${p.price} / ${p.unit}</span>
                             </div>
                         </div>
@@ -633,17 +645,30 @@
                             <button onclick="addToCart(${p.id})" class="bg-stone-800 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-stone-900 transition">Add to Cart</button>
                         </div>` : `<span class="text-xs font-semibold text-rose-600">Unavailable</span>`}
                     </div>
-                `}).join('');
+                `;
+                }).join('');
             }
         }
 
         function addToCart(productId) {
             const product = products.find(p => p.id === productId);
+            if (!product) return;
+
             const qtyInput = document.getElementById(`qty-${productId}`);
             const quantity = parseInt(qtyInput.value) || 1;
-            const liveProduct = products.find(p => p.id === productId);
+            const maxStock = product.stock_qty !== undefined && product.stock_qty !== null
+                ? Number(product.stock_qty)
+                : Infinity;
+
             const existing = cart.find(item => item.id === productId);
-            if(existing) {
+            const currentInCart = existing ? existing.quantity : 0;
+
+            if (currentInCart + quantity > maxStock) {
+                alert(`Sorry! Only ${maxStock} ${product.unit} of ${product.name} available in stock.`);
+                return;
+            }
+
+            if (existing) {
                 existing.quantity += quantity;
             } else {
                 cart.push({ ...product, quantity });
@@ -654,7 +679,7 @@
             const toast = document.getElementById('toastNotification');
             const message = document.getElementById('toastMessage');
             message.innerText = `Added ${quantity} ${product.unit}(s) of ${product.name}!`;
-            
+
             toast.classList.remove('translate-y-20', 'opacity-0');
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
@@ -667,10 +692,11 @@
             document.getElementById('mobileCartCount').innerText = totalCount;
 
             const cartItemsContainer = document.getElementById('cartItemsList');
+            const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
             if (cartItemsContainer) {
                 if (cart.length === 0) {
-                    cartItemsContainer.innerHTML = '<p class="text-sm text-stone-500 py-4">Your cart is empty.</p>';
+                    cartItemsContainer.innerHTML = '<p class="text-xs text-stone-500 text-center py-6">Your cart is empty.</p>';
                 } else {
                     cartItemsContainer.innerHTML = cart.map(item => `
                         <div class="flex items-center justify-between gap-3 py-3 border-b border-stone-200">
@@ -689,32 +715,8 @@
                             </div>
                         </div>
                     `).join('');
-                    }
                 }
-            
-            
-            const list = document.getElementById('cartItemsList');
-            let grandTotal = 0;
-
-            if(cart.length === 0) {
-                list.innerHTML = `<p class="text-xs text-stone-500 text-center py-6">Your cart is empty.</p>`;
-                document.getElementById('cartGrandTotal').innerText = '₹0';
-                return;
             }
-
-            list.innerHTML = cart.map(item => {
-                const amount = item.price * item.quantity;
-                grandTotal += amount;
-                return `
-                    <div class="py-3 flex justify-between items-center text-sm">
-                        <div>
-                            <h4 class="font-bold text-stone-800">${item.name}</h4>
-                            <p class="text-xs text-stone-500">₹${item.price} × ${item.quantity} ${item.unit} = <span class="font-semibold text-stone-700">₹${amount}</span></p>
-                        </div>
-                        <span class="font-bold text-stone-900">₹${amount}</span>
-                    </div>
-                `;
-            }).join('');
 
             document.getElementById('cartGrandTotal').innerText = `₹${grandTotal}`;
         }
